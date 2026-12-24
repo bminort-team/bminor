@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گرامر B-Minor — فاز دوم</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="meta"><h1>گرامر EBNF زبان B-Minor</h1>اصول طراحی کامپایلر — فاز دوم</div>
+<p>این گرامر همان زبانی را توصیف می‌کند که <code dir="ltr">src/parser.cpp</code> می‌پذیرد. تقدم و شرکت‌پذیری عملگرها در خود قواعد آمده است.</p>
+<h2>برنامه و اعلان‌ها</h2>
+<pre dir="ltr">program      = { declaration } ;
+declaration  = function | variable ;
+function     = identifier, ":", "function", type,
+               "(", [ parameter, { ",", parameter } ], ")",
+               ( ";" | "=", statement ) ;
+parameter    = identifier, ":", type ;
+variable     = identifier, ":", type, [ "=", ( expression | value_list ) ], ";" ;
+value_list   = "{", [ value, { ",", value } ], "}" ;
+value        = expression | value_list ;
+type         = "integer" | "boolean" | "char" | "string" | "void"
+             | "array", "[", [ number ], "]", type ;</pre>
+<h2>دستورها</h2>
+<pre dir="ltr">statement    = block
+             | "if", "(", expression, ")", statement, [ "else", statement ]
+             | "for", "(", [ expression ], ";", [ expression ], ";",
+                      [ expression ], ")", statement
+             | "return", [ expression ], ";"
+             | "print", [ expression, { ",", expression } ], ";"
+             | [ expression ], ";" ;
+block        = "{", { declaration | statement }, "}" ;</pre>
+<h2>عبارت‌ها، از کمترین به بیشترین تقدم</h2>
+<pre dir="ltr">expression     = logical_or, [ "=", expression ] ;
+logical_or     = logical_and, { "||", logical_and } ;
+logical_and    = equality, { "&amp;&amp;", equality } ;
+equality       = comparison, { ( "==" | "!=" ), comparison } ;
+comparison     = additive, { ( "&lt;" | "&lt;=" | "&gt;" | "&gt;=" ), additive } ;
+additive       = multiplicative, { ( "+" | "-" ), multiplicative } ;
+multiplicative = power, { ( "*" | "/" | "%" ), power } ;
+power          = primary, [ "^", power ] ;
+primary        = ( "-" | "!" ), primary
+               | atom, { "[", expression, "]" | "++" | "--" } ;
+atom           = identifier, [ "(", [ expression, { ",", expression } ], ")" ]
+               | number | string_literal | char_literal
+               | "true" | "false" | "(", expression, ")" ;</pre>
+<h2>واژه‌ها</h2>
+<pre dir="ltr">identifier     = ( letter | "_" ), { letter | digit | "_" } ;
+number         = digit, { digit } ;
+string_literal = '"', { character | escape }, '"' ;
+char_literal   = "'", ( character | escape ), "'" ;
+escape         = "\", character ;</pre>
+<p>طول شناسه حداکثر ۲۵۶ نویسه است. توضیح‌ها با <code dir="ltr">//</code> یا <code dir="ltr">/* */</code> نوشته می‌شوند. کلیدواژهٔ <code dir="ltr">while</code> رزرو است، ولی دستوری با آن وجود ندارد.</p>
+<h2>محدودیت‌هایی که گرامر بیان نمی‌کند</h2>
+<p>این قواعد وابسته به متن‌اند و تحلیلگر معنایی آن‌ها را بررسی می‌کند:</p>
+<ul>
+<li>تعریف یا اعلان تابع داخل تابع دیگر مجاز نیست.</li>
+<li>آرایه اندازهٔ ثابت می‌خواهد؛ فقط بیرونی‌ترین بعد پارامتر می‌تواند بدون اندازه باشد.</li>
+<li><code dir="ltr">void</code> فقط نوع بازگشتی تابع است و تابع نمی‌تواند آرایه برگرداند.</li>
+<li>سمت چپ <code dir="ltr">=</code> باید متغیر یا عنصر آرایه باشد.</li>
+<li>مقدار اولیهٔ متغیر سراسری باید ثابت باشد.</li>
+<li>تعداد مقدارهای <code dir="ltr">value_list</code> باید برابر اندازهٔ آرایه باشد.</li>
+</ul>
+</body></html>

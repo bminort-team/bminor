@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش فاز دوم — B-Minor</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="meta"><h1>گزارش فاز دوم: تحلیل معنایی و IntelliSense</h1>اصول طراحی کامپایلر — دکتر شیرعلی شهرضا — ترم اول ۱۴۰۵–۱۴۰۶</div>
+<table><tr><th>نام</th><th>شماره دانشجویی</th><th>بخش</th></tr>
+<tr><td>پارسا پورقاسمی</td><td dir="ltr">40113406</td><td>تجزیهٔ نحوی، پیام‌های تشخیصی و IntelliSense</td></tr>
+<tr><td>کامیار توسلی</td><td dir="ltr">40213410</td><td>تحلیل معنایی، محدودهٔ نمادها و بررسی نوع</td></tr>
+<tr><td>کوروش قهرمانی</td><td dir="ltr">40013057</td><td>تحلیل واژگانی، رابط خط فرمان، آزمون‌ها و مستندات</td></tr></table>
+<h2>۱. معرفی</h2>
+<p>فاز دوم بر پایهٔ Lexer، Parser و AST فاز اول ساخته شده و جدول نمادها، بررسی نوع، پیام‌های تشخیصی ساخت‌یافته، تکمیل کد و نمایش اطلاعات نماد را اضافه می‌کند. قواعد زبان از بخش ۷٫۳ و پیوست B کتاب <span dir="ltr">Introduction to Compilers and Language Design</span> گرفته شده است.</p>
+<h2>۲. ساخت و اجرا</h2>
+<pre dir="ltr">make -j4                                 # build
+make -j4 test                            # run the tests
+./bminor FILE [OUT.html]                 # colors, AST, HTML, diagnostics
+./bminor FILE --check                    # diagnostics only
+./bminor FILE --symbols                  # symbol table
+./bminor FILE --complete LINE:COLUMN     # code completion
+./bminor FILE --hover LINE:COLUMN        # symbol information</pre>
+<p>گزینهٔ <code dir="ltr">--json</code> خروجی چهار حالت آخر را برای ماشین خوانا می‌کند.</p>
+<h2>۳. ساختار برنامه</h2>
+<table><tr><th>بخش</th><th>فایل‌ها</th><th>وظیفه</th></tr>
+<tr><td>نمادها و حوزه‌ها</td><td><code dir="ltr">symbols, semantic</code></td><td>درخت حوزه‌ها، اعلان‌ها، دستورها و تحلیل جریان</td></tr>
+<tr><td>نوع‌ها</td><td><code dir="ltr">types, type_checker</code></td><td>حل نام در عبارت‌ها و قواعد نوع</td></tr>
+<tr><td>تحلیل متن و خطاها</td><td><code dir="ltr">lexer, parser, ast, diagnostics</code></td><td>ساخت AST، بازیابی خطا و گزارش پیام‌ها</td></tr>
+<tr><td>IntelliSense و رابط</td><td><code dir="ltr">intellisense, analysis, highlighter, main</code></td><td>تکمیل کد، hover، رنگ‌آمیزی و خط فرمان</td></tr></table>
+<h2>۴. جدول نمادها و حل نام</h2>
+<ul>
+<li>مرحلهٔ اول همهٔ نام‌های سراسری را ثبت می‌کند. مرحلهٔ دوم بدنهٔ توابع را می‌پیماید و هر نام را از داخلی‌ترین حوزه به بیرون جستجو می‌کند.</li>
+<li>هر نماد نام، دسته، نوع، حوزه، محل تعریف، محل‌های استفاده، امضا و وضعیت مقداردهی و استفاده را نگه می‌دارد.</li>
+<li>استفاده از نام سراسری پیش از اعلان خطاست، مگر اینکه prototype آن قبلاً آمده باشد. امضای prototype و تعریف باید یکی باشد.</li>
+<li>تعریف دوباره در همان حوزه خطا و پوشاندن نام بیرونی هشدار است.</li>
+<li>پارامترها و متغیرهای بیرونی‌ترین سطح تابع، مثل زبان C، یک حوزهٔ مشترک دارند.</li>
+</ul>
+<h2>۵. سیستم نوع</h2>
+<table><tr><th>ساختار</th><th>قاعده</th></tr>
+<tr><td><code dir="ltr">+ - * / % ^ ++ --</code></td><td>عملوند <code dir="ltr">integer</code>، نتیجه <code dir="ltr">integer</code></td></tr>
+<tr><td><code dir="ltr">&lt; &lt;= &gt; &gt;=</code></td><td>عملوند <code dir="ltr">integer</code>، نتیجه <code dir="ltr">boolean</code></td></tr>
+<tr><td><code dir="ltr">== !=</code></td><td>دو نوع یکسان، به‌جز <code dir="ltr">void</code>، آرایه و تابع</td></tr>
+<tr><td><code dir="ltr">! &amp;&amp; ||</code></td><td>عملوند و نتیجه <code dir="ltr">boolean</code></td></tr>
+<tr><td>انتساب، آرگومان، بازگشت</td><td>تطابق دقیق نوع، بدون تبدیل ضمنی</td></tr>
+<tr><td>آرایه</td><td>اندیس <code dir="ltr">integer</code>؛ نتیجه نوع عنصر است</td></tr>
+<tr><td>شرط <code dir="ltr">if</code> و <code dir="ltr">for</code></td><td>فقط <code dir="ltr">boolean</code></td></tr></table>
+<p>نوع هر عبارت روی گرهٔ AST نوشته می‌شود. عبارت خطادار نوع <code dir="ltr">unknown</code> می‌گیرد که با همه سازگار است؛ پس یک اشتباه خطای زنجیره‌ای نمی‌سازد.</p>
+<h2>۶. پیام‌های تشخیصی</h2>
+<p>هر پیام شدت، مرحله، کد ثابت، متن، فایل، خط، ستون و طول دارد. نمونه:</p>
+<pre dir="ltr">examples/semantic_errors.bm:12:15: error: argument 1 of 'writechar' must be 'char',
+    got 'integer' [semantic/argument-type-mismatch]
+        writechar(65);
+                  ^^</pre>
+<ul>
+<li><b>خطا:</b> خطاهای لغوی و نحوی، نام تعریف‌نشده یا تکراری، و ناسازگاری نوع، تعداد آرگومان یا مقدار بازگشتی.</li>
+<li><b>هشدار:</b> پوشاندن نام بیرونی، استفاده پیش از مقداردهی و نبود <code dir="ltr">return</code>.</li>
+<li><b>اطلاع:</b> متغیری که هرگز خوانده نمی‌شود.</li>
+</ul>
+<p>هشدارهای مقداردهی و <code dir="ltr">return</code> همهٔ مسیرهای اجرا را در نظر می‌گیرند. پس از خطای نحوی، Parser از دستور بعدی ادامه می‌دهد.</p>
+<h2>۷. تکمیل کد و hover</h2>
+<ol>
+<li>توکن‌های پیش از مکان‌نما زمینه را مشخص می‌کنند: دستور، عبارت، آرگومان یا نوع.</li>
+<li>نمادهای قابل مشاهده از درخت حوزه‌ها گرفته می‌شوند.</li>
+<li>پیشوند آن‌ها را فیلتر می‌کند. تطابق تقریبی فقط وقتی به کار می‌رود که هیچ نامی با پیشوند شروع نشود.</li>
+<li>نمادهای هم‌نوع با نوع مورد انتظار جلوتر می‌آیند. در آرگومان تابع، نمادهای ناسازگار حذف می‌شوند.</li>
+</ol>
+<pre dir="ltr">$ ./bminor examples/completion.bm --complete 3:8
+Context: statement, prefix: "res"
+Label   Kind       Detail
+result  variable   integer</pre>
+<p>Hover از محل‌های ثبت‌شده در جدول نمادها استفاده می‌کند، بنابراین نام‌های یکسان در حوزه‌های مختلف با هم اشتباه نمی‌شوند.</p>
+<h2>۸. آزمون‌ها</h2>
+<p>۴۵ آزمون در چهار فایل، ورودی‌های معتبر و نامعتبر را پوشش می‌دهند: حوزه‌ها، نوع‌ها، پیام‌ها و IntelliSense. یک آزمون هم برنامه‌ای نمونه را در هر نقطه می‌بُرد تا پایداری در برابر کد ناقص بررسی شود. همهٔ آزمون‌ها با AddressSanitizer و UndefinedBehaviorSanitizer هم موفق بوده‌اند.</p>
+<h2>۹. محدودیت‌ها</h2>
+<ul>
+<li>ستون و طول بر حسب بایت شمرده می‌شوند، نه نویسهٔ یونیکد.</li>
+<li>تحلیل <code dir="ltr">return</code> مقدار شرط‌ها را محاسبه نمی‌کند، به‌جز شرط <code dir="ltr">true</code> یا خالی در <code dir="ltr">for</code>.</li>
+<li>نبود تابع <code dir="ltr">main</code> خطا نیست، تا فایل‌های تکی هم قابل بررسی باشند.</li>
+<li>کد با بیش از حدود ۵۰۰ سطح تودرتویی رد می‌شود.</li>
+</ul>
+</body></html>

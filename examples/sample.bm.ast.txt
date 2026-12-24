@@ -5,26 +5,26 @@ Program [0,257]
       Type [55,62]
     Block [66,87]
       Return [72,85]
-        Binary (^) [79,84]
-          Expression (x) [79,80]
-          Literal (2) [83,84]
+        Binary (^) [79,84] : integer
+          Expression (x) [79,80] : integer
+          Literal (2) [83,84] : integer
   Function (main) [88,256]
     Type [103,110]
     Block [116,256]
       Declaration (value) [122,141]
         Type [129,136]
-        Literal (5) [139,140]
+        Literal (5) [139,140] : integer
       Print [146,185]
-        Literal ("square = ") [152,163]
-        Call (square) [165,178]
-          Expression (value) [172,177]
-        Literal ("\n") [180,184]
+        Literal ("square = ") [152,163] : string
+        Call (square) [165,178] : integer
+          Expression (value) [172,177] : integer
+        Literal ("\n") [180,184] : string
       If [190,240]
-        Binary (>) [194,203]
-          Expression (value) [194,199]
-          Literal (0) [202,203]
+        Binary (>) [194,203] : boolean
+          Expression (value) [194,199] : integer
+          Literal (0) [202,203] : integer
         Block [205,240]
           Print [215,234]
-            Literal ("positive\n") [221,233]
+            Literal ("positive\n") [221,233] : string
       Return [245,254]
-        Literal (0) [252,253]
+        Literal (0) [252,253] : integer

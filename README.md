@@ -1,27 +1,49 @@
-# B-Minor Parser and Syntax Highlighter
+# B-Minor Front End
 
-A command-line tool by Parsa Pourghasemi that tokenizes and parses B-Minor source code. It writes an abstract syntax tree (AST), generates a syntax-highlighted HTML page, and prints colored tokens in the terminal.
+A command-line front end for the B-Minor language, started by Parsa Pourghasemi. Phase 1 tokenizes, parses and highlights source code. Phase 2 adds a symbol table, strict type checking, structured diagnostics, code completion and hover information.
 
-## Build
+## Team and project baseline
 
-From the repository root, use a C++17 compiler such as Clang or GCC.
+Parsa Pourghasemi, Kamyar Tavassoli and Kourosh each implemented Phase 1 independently. The team selected Parsa’s Phase 1 implementation as the shared baseline for Phase 2 and later work. The Phase 1 baseline is recorded at commit `735725a`.
+
+| Team member | Phase 2 responsibility |
+| --- | --- |
+| Parsa Pourghasemi | Parser and AST integration, diagnostics, and IntelliSense completion and hover |
+| Kamyar Tavassoli | Source analysis pipeline, symbol scopes, type representations, and semantic checking |
+| Kourosh | Lexer and syntax highlighting integration, CLI, build setup, regression tests, examples, and Phase 2 documentation |
+
+## Build and test
+
+You need `make` and a C++17 compiler such as Clang or GCC.
 
 ```sh
-c++ -std=c++17 src/main.cpp -o bminor
+make -j4        # builds ./bminor
+make -j4 test   # builds and runs the tests
 ```
 
 ## Run
 
-```sh
-./bminor path/to/program.bm highlighted.html
-```
+| Command | Result |
+| --- | --- |
+| `./bminor FILE [OUT.html]` | Colored source, `FILE.ast.txt` with typed expressions, HTML page, diagnostics |
+| `./bminor FILE --check` | Errors, warnings and infos of every phase |
+| `./bminor FILE --symbols` | Scope tree with all symbols |
+| `./bminor FILE --complete LINE:COLUMN` | Suggestions at the cursor |
+| `./bminor FILE --hover LINE:COLUMN` | Information about the symbol at the cursor |
 
-The AST is saved alongside the input as `program.bm.ast.txt`. If you omit the HTML output path, the tool saves the page alongside the input as `program.bm.html`.
+Add `--json` to the last four commands for machine-readable output. Lines and columns start at 1, and the cursor stands before the character in the given column. The exit code is 0 on success, 1 if the source has errors, and 2 for wrong usage or file problems.
+
+Try the completion example, which suggests `result`:
+
+```sh
+./bminor examples/completion.bm --complete 3:8
+```
 
 ## Examples and documentation
 
-- [Sample B-Minor program](examples/sample.bm)
-- [Sample AST](examples/sample.bm.ast.txt)
-- [Sample HTML output](examples/sample.html)
-- [Project report (PDF)](README.pdf)
-- [B-Minor grammar (PDF)](docs/grammar.pdf)
+- [Phase 2 design, rules and limitations](docs/phase2.md)
+- Phase 2 [report (PDF, Persian)](docs/phase2-report.pdf) and [grammar (PDF, Persian)](docs/phase2-grammar.pdf); edit the sources in `docs/src` and run `docs/src/build.sh`, which needs Google Chrome
+- [Valid program](examples/sample.bm), its [AST](examples/sample.bm.ast.txt) and [HTML page](examples/sample.html)
+- [Program with semantic errors](examples/semantic_errors.bm)
+- [Incomplete program for completion](examples/completion.bm)
+- [Phase 1 report (PDF)](README.pdf) and [phase 1 grammar (PDF)](docs/grammar.pdf)
