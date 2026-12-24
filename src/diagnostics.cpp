@@ -6,6 +6,10 @@
 
 using namespace std;
 
+string position(const SourceLocation &loc) {
+	return to_string(loc.line) + ":" + to_string(loc.column);
+}
+
 string severityName(Severity severity) {
 	switch (severity) {
 	case Severity::Error:

@@ -23,6 +23,8 @@ struct Diagnostic {
 	size_t length = 1;
 };
 
+// "line:column"
+std::string position(const SourceLocation &loc);
 std::string severityName(Severity severity);
 std::string escapeJson(const std::string &text);
 

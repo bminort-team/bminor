@@ -79,15 +79,6 @@ void Parser::unexpected(const string &expected) {
 	throw SyntaxError(message);
 }
 
-Parser::Nesting::Nesting(Parser &parser) : parser(parser) {
-	if (parser.nesting >= maxNesting) {
-		parser.report("nesting-too-deep", "code is nested too deeply",
-					  parser.at());
-		throw SyntaxError("nesting too deep");
-	}
-	parser.nesting++;
-}
-
 void Parser::need(const string &value) {
 	if (!take(value)) {
 		unexpected("'" + value + "'");
@@ -193,7 +184,6 @@ unique_ptr<Node> Parser::parse() {
 }
 
 unique_ptr<Node> Parser::type() {
-	const Nesting guard(*this);
 	auto n = node("Type");
 	if (take("array")) {
 		need("[");
@@ -228,7 +218,6 @@ unique_ptr<Node> Parser::type() {
 }
 
 unique_ptr<Node> Parser::primary() {
-	const Nesting guard(*this);
 	auto n = node("Expression");
 	if (take("(")) {
 		n->children.push_back(expr());
@@ -331,7 +320,6 @@ unique_ptr<Node> Parser::optionalExpr(const string &closing) {
 unique_ptr<Node> Parser::initializer() {
 	auto n = node("Initializer");
 	need("{");
-	const Nesting guard(*this);
 	if (!is("}")) {
 		do {
 			n->children.push_back(is("{") ? initializer() : expr());
@@ -415,7 +403,6 @@ unique_ptr<Node> Parser::block() {
 }
 
 unique_ptr<Node> Parser::statement() {
-	const Nesting guard(*this);
 	if (is("{")) {
 		return block();
 	}

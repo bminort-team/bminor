@@ -24,24 +24,11 @@ class Parser {
 	struct SyntaxError : std::runtime_error {
 		using std::runtime_error::runtime_error;
 	};
-	// Counts recursive calls, so that deep nesting cannot exhaust the stack.
-	struct Nesting {
-		explicit Nesting(Parser &parser);
-		~Nesting() {
-			parser.nesting--;
-		}
-		Nesting(const Nesting &) = delete;
-		Nesting &operator=(const Nesting &) = delete;
-
-		Parser &parser;
-	};
-	static constexpr int maxNesting = 500;
 	using NodePtr = std::unique_ptr<Node>;
 
 	std::vector<Token> t;
 	DiagnosticEngine &diagnostics;
 	size_t p = 0;
-	int nesting = 0;
 	size_t lastErrorToken = static_cast<size_t>(-1);
 
 	const Token &at(size_t d = 0) const;
