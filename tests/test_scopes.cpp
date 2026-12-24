@@ -74,14 +74,6 @@ TEST(prototypeMustMatchDefinition) {
 			 "duplicate-declaration@4:1");
 }
 
-TEST(prototypeParametersHaveTheirOwnScope) {
-	CHECK_EQ(problems("x: integer;\ng: function void (x: integer, y: char);\n"
-					  "f: function void () = { print y; }"),
-			 "undefined-symbol@3:31");
-	CHECK_EQ(problems("g: function void (x: integer, x: char);"),
-			 "duplicate-declaration@1:31");
-}
-
 TEST(nestedFunctionsAreRejected) {
 	CHECK_EQ(problemsIn("\n  g: function void () = {}\n"),
 			 "nested-function@2:3");

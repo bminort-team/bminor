@@ -15,9 +15,9 @@ namespace {
 const char *const usage =
 	"Usage: bminor <input.bm> [output.html]\n"
 	"       bminor <input.bm> --check [--json]\n"
-	"       bminor <input.bm> --symbols [--json]\n"
-	"       bminor <input.bm> --complete LINE:COLUMN [--json]\n"
-	"       bminor <input.bm> --hover LINE:COLUMN [--json]\n";
+	"       bminor <input.bm> --symbols\n"
+	"       bminor <input.bm> --complete LINE:COLUMN\n"
+	"       bminor <input.bm> --hover LINE:COLUMN\n";
 
 enum ExitCode { Success = 0, SourceErrors = 1, UsageError = 2 };
 
@@ -52,9 +52,9 @@ bool parseOptions(const vector<string> &args, Options &options) {
 			return false;
 		}
 	}
-	const bool plain = options.mode.empty();
-	return !options.input.empty() && (plain ? !options.json
-											: options.output.empty());
+	return !options.input.empty() &&
+		   (options.mode.empty() || options.output.empty()) &&
+		   (!options.json || options.mode == "--check");
 }
 
 // Phase 1 output: AST file, HTML page and colored source.
@@ -90,17 +90,13 @@ int queryPosition(const Analysis &analysis, const Options &options) {
 		return UsageError;
 	}
 	if (options.mode == "--complete") {
-		const CompletionResult result = engine.complete(offset);
-		options.json ? printCompletionJson(cout, result)
-					 : printCompletion(cout, result);
+		printCompletion(cout, engine.complete(offset));
 		return Success;
 	}
-	const Symbol *symbol = engine.symbolAt(offset);
-	if (!symbol) {
-		cout << (options.json ? "null\n" : "(no symbol at this position)\n");
+	if (const Symbol *symbol = engine.symbolAt(offset)) {
+		printHover(cout, *symbol);
 	} else {
-		options.json ? printHoverJson(cout, *symbol)
-					 : printHover(cout, *symbol);
+		cout << "(no symbol at this position)\n";
 	}
 	return Success;
 }
@@ -129,8 +125,7 @@ int main(int argc, char **argv) {
 		return analysis.diagnostics.hasErrors() ? SourceErrors : Success;
 	}
 	if (options.mode == "--symbols") {
-		options.json ? analysis.symbols.printJson(cout)
-					 : analysis.symbols.print(cout);
+		analysis.symbols.print(cout);
 		return Success;
 	}
 	return queryPosition(analysis, options);

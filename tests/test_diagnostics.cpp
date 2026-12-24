@@ -35,25 +35,6 @@ TEST(recoveryKeepsTheRestOfTheProgram) {
 			 "missing-delimiter@3:4 undefined-symbol@4:31");
 }
 
-TEST(deepNestingIsReported) {
-	const auto repeat = [](const string &text) {
-		string result;
-		for (int i = 0; i < 100000; i++) {
-			result += text;
-		}
-		return result;
-	};
-	for (const string text : {"(", "!", "a[", "a("}) {
-		CHECK_EQ(problems("x: integer = " + repeat(text)).substr(0, 16),
-				 "nesting-too-deep");
-	}
-	CHECK_EQ(problems("x: " + repeat("array [1] ")).substr(0, 16),
-			 "nesting-too-deep");
-	CHECK_EQ(problemsIn(repeat("{")).substr(0, 16), "nesting-too-deep");
-	CHECK_EQ(problemsIn(repeat("if (true) ")).substr(0, 16),
-			 "nesting-too-deep");
-}
-
 TEST(brokenInputTerminates) {
 	const string source = "f: function integer (a: integer) = {\n"
 						  "  for (a = 0; a < 3; a++) { print a, \"x\"; }\n"

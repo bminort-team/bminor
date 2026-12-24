@@ -20,7 +20,7 @@ TEST(validExpressions) {
 		  "b = c == 'a';", "b = s != \"x\";", "b = b == true;", "a[i] = a[0];",
 		  "m[0][1] = c;", "i++; a[i]--;", "i = (i);", "(i) = 2;",
 		  "i = a[1] = 3;", "print i, b, c, s, a[0];",
-		  "i = -9223372036854775808;", "return g(i, b, c, s, a, m);"}) {
+		  "return g(i, b, c, s, a, m);"}) {
 		CHECK_EQ(line + check(line), line);
 	}
 }
@@ -135,8 +135,6 @@ TEST(declarations) {
 			 "non-constant-initializer@2:14");
 	CHECK_EQ(problems("a: integer = -(1 + 2);"), "");
 	CHECK_EQ(problems("main: function void () = {}"), "invalid-main@1:16");
-	CHECK_EQ(problems("a: integer = 9223372036854775808;"),
-			 "integer-out-of-range@1:14");
 }
 
 TEST(oneMistakeGivesOneError) {

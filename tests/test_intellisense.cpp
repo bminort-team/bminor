@@ -45,18 +45,16 @@ TEST(argumentsFollowTheParameterType) {
 	CHECK_EQ(completeIn("add(1, |)"), "argument: flag true false");
 	CHECK_EQ(completeIn("add(add(1, flag), |)"), "argument: flag true false");
 	CHECK_EQ(completeIn("s: string = \"x\"; log(|);"), "argument: s");
-	CHECK_EQ(completeIn("add((|"), "argument: count add f");
-	CHECK_EQ(completeIn("add(1 + |"), "argument: count add f");
-	CHECK_EQ(completeIn("add(1, !|"), "argument: flag true false");
+	// Behind an operator, any type may follow.
+	CHECK_EQ(completeIn("add(count + le|"), "argument: letter");
 }
 
-TEST(expressionsRankTheExpectedTypeFirst) {
-	CHECK_EQ(completeIn("letter = |;"),
-			 "expression: letter items count flag add f");
-	CHECK_EQ(completeIn("if (|"),
-			 "expression: flag true false items count letter add f");
-	CHECK_EQ(completeIn("items[|]"),
-			 "expression: count add f items flag letter");
+TEST(expressionsOfferValuesOnly) {
+	const string all = "expression: items count flag letter add f true false";
+	CHECK_EQ(completeIn("letter = |;"), all);
+	CHECK_EQ(completeIn("if (|"), all);
+	CHECK_EQ(completeIn("items[|]"), all);
+	CHECK_EQ(completeIn("a: array [2] char = {|"), all);
 	CHECK_EQ(completeIn("return co|"), "expression: count");
 }
 
@@ -81,11 +79,6 @@ TEST(noSuggestionsInTextOrForNewNames) {
 	CHECK_EQ(completeIn("print count |"), "none:");
 }
 
-TEST(fuzzyMatchingIsAFallback) {
-	CHECK_EQ(completeIn("cnt|"), "statement: count");
-	CHECK_EQ(completeIn("COU|"), "statement: count");
-}
-
 TEST(hoverFindsTheRightDeclaration) {
 	const string source = "x: integer = 1;\n"
 						  "f: function integer (a: char) = {\n"
@@ -101,14 +94,4 @@ TEST(hoverFindsTheRightDeclaration) {
 	CHECK_EQ(at("f('c')", 0), "function f : (char) -> integer @2:1");
 	CHECK_EQ(at("a: char", 0), "parameter a : char @2:22");
 	CHECK_EQ(at("true", 1), "none");
-	CHECK_EQ(hover("g: function void (na|me: char);"),
-			 "parameter name : char @1:19");
-}
-
-TEST(valueListsFollowTheElementType) {
-	const string all = "expression: letter items count flag add f";
-	CHECK_EQ(completeIn("a: array [2] char = {|"), all);
-	CHECK_EQ(completeIn("a: array [2] char = {'a', |}"), all);
-	CHECK_EQ(completeIn("a: array [2] array [2] char = {{'a', 'b'}, {|"), all);
-	CHECK_EQ(completeIn("{ { cou|"), "statement: count");
 }

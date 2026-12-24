@@ -28,7 +28,7 @@ The areas meet at three headers: `symbols.hpp`, `types.hpp` and `diagnostics.hpp
 - Using a global name before its first declaration is an error. The name still resolves, so its type is checked too. A prototype makes the earlier use valid.
 - A prototype and its definition share one symbol, and their signatures must match.
 - Parameters and the outermost locals of a function share one scope, as in C. Every inner block opens its own scope.
-- Prototype parameters get a scope of their own and never shadow other names.
+- Prototype parameters only contribute their types. They are not symbols.
 - A redeclaration in the same scope is an error. Hiding an outer name is a warning.
 - A local name becomes visible after its declaration, so `x: integer = x;` reads the outer `x`.
 
@@ -57,8 +57,8 @@ The parser reports a missing delimiter and continues as if it were there. After 
 
 1. The tokens before the cursor determine the context: statement, expression, argument, type name, or none.
 2. The scope tree supplies the visible symbols, without shadowed names and later declarations.
-3. The prefix filters the symbols. Fuzzy matching applies only if no name starts with the prefix.
-4. Symbols of the expected type come first. Inside call arguments, symbols that cannot supply the parameter type are left out; an array stays if its elements fit.
+3. The prefix filters the symbols. Names of inner scopes come first.
+4. At the start of a call argument, only symbols that can supply the parameter type are offered. Exact types come before arrays whose elements fit.
 
 Hover uses the locations stored in the symbol table, so equal names in different scopes stay separate.
 
@@ -67,5 +67,7 @@ Hover uses the locations stored in the symbol table, so equal names in different
 - Columns and lengths count bytes, not Unicode characters.
 - A program without `main` is accepted, so that single files can be checked.
 - A function header in column 1 inside an unclosed block starts a new global function.
-- Code nested more than about 500 levels deep is rejected with `nesting-too-deep`.
+- The parser is recursive, so extremely deep nesting can exhaust the stack.
+- The size of integer literals is not checked.
+- Completion does not recognize the inner lists of a nested value list.
 - The missing-return check does not evaluate conditions, except `true` or an omitted condition in `for`.

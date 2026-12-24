@@ -4,13 +4,13 @@ A command-line front end for the B-Minor language, started by Parsa Pourghasemi.
 
 ## Team and project baseline
 
-Parsa Pourghasemi, Kamyar Tavassoli and Kourosh each implemented Phase 1 independently. The team selected Parsa’s Phase 1 implementation as the shared baseline for Phase 2 and later work. The Phase 1 baseline is recorded at commit `735725a`.
+Parsa Pourghasemi, Kamyar Tavassoli and Kourosh Ghahremani each implemented Phase 1 independently. The team selected Parsa’s Phase 1 implementation as the shared baseline for Phase 2 and later work. The Phase 1 baseline is recorded at commit `735725a`.
 
-| Team member | Phase 2 responsibility |
-| --- | --- |
-| Parsa Pourghasemi | Parser and AST integration, diagnostics, and IntelliSense completion and hover |
-| Kamyar Tavassoli | Source analysis pipeline, symbol scopes, type representations, and semantic checking |
-| Kourosh | Lexer and syntax highlighting integration, CLI, build setup, regression tests, examples, and Phase 2 documentation |
+| Team member | Student number | Phase 2 responsibility |
+| --- | --- | --- |
+| Parsa Pourghasemi (پارسا پورقاسمی) | 40113406 | Parser and AST integration, diagnostics, and IntelliSense completion and hover |
+| Kamyar Tavassoli (کامیار توسلی) | 40213410 | Source analysis pipeline, symbol scopes, type representations, and semantic checking |
+| Kourosh Ghahremani (کوروش قهرمانی) | 40013057 | Lexer and syntax highlighting integration, CLI, build setup, regression tests, examples, and Phase 2 documentation |
 
 ## Build and test
 
@@ -31,7 +31,7 @@ make -j4 test   # builds and runs the tests
 | `./bminor FILE --complete LINE:COLUMN` | Suggestions at the cursor |
 | `./bminor FILE --hover LINE:COLUMN` | Information about the symbol at the cursor |
 
-Add `--json` to the last four commands for machine-readable output. Lines and columns start at 1, and the cursor stands before the character in the given column. The exit code is 0 on success, 1 if the source has errors, and 2 for wrong usage or file problems.
+Add `--json` to `--check` for machine-readable diagnostics. Lines and columns start at 1, and the cursor stands before the character in the given column. The exit code is 0 on success, 1 if the source has errors, and 2 for wrong usage or file problems.
 
 Try the completion example, which suggests `result`:
 
