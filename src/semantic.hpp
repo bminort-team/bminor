@@ -60,7 +60,7 @@ class SemanticAnalyzer {
 	// Expressions (type_checker.cpp)
 	const Type &expression(Node &node);
 	Type computeType(Node &node);
-	Type literal(const Node &node);
+	Type literal(const Node &node, bool negated = false);
 	Type identifier(Node &node, Access access);
 	Type call(Node &node);
 	Type index(Node &node, Access access);
@@ -69,7 +69,7 @@ class SemanticAnalyzer {
 	Type binary(Node &node);
 	Type assignment(Node &node);
 	Type assignmentTarget(Node &node);
-	void requireOperand(const Node &operand, Type::Kind kind,
+	bool requireOperand(const Node &operand, Type::Kind kind,
 						const std::string &op);
 	Symbol *resolve(const Node &node);
 

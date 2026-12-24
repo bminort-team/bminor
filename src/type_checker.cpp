@@ -1,6 +1,10 @@
 // Expression part of SemanticAnalyzer: name resolution and type rules.
 #include "semantic.hpp"
 
+#include <charconv>
+#include <cstdint>
+#include <limits>
+
 using namespace std;
 
 using Kind = Type::Kind;
@@ -50,7 +54,10 @@ Type SemanticAnalyzer::computeType(Node &node) {
 	return Kind::Unknown; // Error nodes
 }
 
-Type SemanticAnalyzer::literal(const Node &node) {
+Type SemanticAnalyzer::literal(const Node &node, bool negated) {
+	if (node.first.malformed) {
+		return Kind::Unknown;
+	}
 	const string &text = node.detail;
 	if (text == "true" || text == "false") {
 		return Kind::Boolean;
@@ -60,6 +67,15 @@ Type SemanticAnalyzer::literal(const Node &node) {
 	}
 	if (text[0] == '\'') {
 		return Kind::Char;
+	}
+	uint64_t magnitude = 0;
+	const auto converted = from_chars(text.data(), text.data() + text.size(), magnitude);
+	const uint64_t limit = static_cast<uint64_t>(numeric_limits<int64_t>::max()) +
+						   (negated ? 1 : 0);
+	if (converted.ec != errc{} || magnitude > limit) {
+		error("integer-out-of-range", "integer literal is outside the signed 64-bit range",
+			  node);
+		return Kind::Unknown;
 	}
 	return Kind::Integer;
 }
@@ -106,8 +122,11 @@ Type SemanticAnalyzer::identifier(Node &node, Access access) {
 
 Type SemanticAnalyzer::call(Node &node) {
 	Symbol *symbol = node.symbol = resolve(node);
+	bool valid = true;
 	for (auto &argument : node.children) {
-		expression(*argument);
+		if (expression(*argument).unknown()) {
+			valid = false;
+		}
 	}
 	if (!symbol) {
 		return Kind::Unknown;
@@ -127,6 +146,7 @@ Type SemanticAnalyzer::call(Node &node) {
 	const size_t expected = type.parameters.size();
 	const size_t actual = node.children.size();
 	if (expected != actual) {
+		valid = false;
 		errorAtName("wrong-argument-count",
 					"function '" + node.detail + "' expects " +
 						to_string(expected) + " argument" +
@@ -137,6 +157,7 @@ Type SemanticAnalyzer::call(Node &node) {
 	for (size_t i = 0; i < min(expected, actual); i++) {
 		const Node &argument = *node.children[i];
 		if (!compatible(type.parameters[i], argument.valueType)) {
+			valid = false;
 			error("argument-type-mismatch",
 				  "argument " + to_string(i + 1) + " of '" + node.detail +
 					  "' must be " + quoted(type.parameters[i]) + ", got " +
@@ -144,7 +165,7 @@ Type SemanticAnalyzer::call(Node &node) {
 				  argument);
 		}
 	}
-	return *type.element;
+	return valid ? *type.element : Kind::Unknown;
 }
 
 Type SemanticAnalyzer::index(Node &node, Access access) {
@@ -179,10 +200,10 @@ Type SemanticAnalyzer::index(Node &node, Access access) {
 			  "value of type " + quoted(type) + " cannot be indexed", base);
 		return Kind::Unknown;
 	}
-	return *type.element;
+	return positionType.is(Kind::Integer) ? *type.element : Kind::Unknown;
 }
 
-void SemanticAnalyzer::requireOperand(const Node &operand, Kind kind,
+bool SemanticAnalyzer::requireOperand(const Node &operand, Kind kind,
 									  const string &op) {
 	if (!compatible(operand.valueType, kind)) {
 		error("operand-type-mismatch",
@@ -190,14 +211,21 @@ void SemanticAnalyzer::requireOperand(const Node &operand, Kind kind,
 				  quoted(operand.valueType),
 			  operand);
 	}
+	return operand.valueType.is(kind);
 }
 
 Type SemanticAnalyzer::unary(Node &node) {
 	Node &operand = *node.children[0];
+	if (node.detail == "-" && operand.type == "Literal" &&
+		operand.first.kind == "number") {
+		// The magnitude of INT64_MIN fits only with its leading minus.
+		operand.valueType = literal(operand, true);
+		operand.typed = true;
+		return operand.valueType;
+	}
 	expression(operand);
 	const Kind kind = node.detail == "-" ? Kind::Integer : Kind::Boolean;
-	requireOperand(operand, kind, node.detail);
-	return kind;
+	return requireOperand(operand, kind, node.detail) ? kind : Kind::Unknown;
 }
 
 Type SemanticAnalyzer::postfix(Node &node) {
@@ -211,10 +239,10 @@ Type SemanticAnalyzer::postfix(Node &node) {
 		target->type != "Expression") {
 		error("invalid-assignment-target",
 			  "operator '" + node.detail + "' requires a variable", operand);
-	} else {
-		requireOperand(operand, Kind::Integer, node.detail);
+		return Kind::Unknown;
 	}
-	return Kind::Integer;
+	return requireOperand(operand, Kind::Integer, node.detail) ? Kind::Integer
+															 : Kind::Unknown;
 }
 
 Type SemanticAnalyzer::binary(Node &node) {
@@ -229,9 +257,9 @@ Type SemanticAnalyzer::binary(Node &node) {
 		const Flow before = flow;
 		expression(right);
 		flow = before;
-		requireOperand(left, Kind::Boolean, op);
-		requireOperand(right, Kind::Boolean, op);
-		return Kind::Boolean;
+		const bool leftValid = requireOperand(left, Kind::Boolean, op);
+		const bool rightValid = requireOperand(right, Kind::Boolean, op);
+		return leftValid && rightValid ? Kind::Boolean : Kind::Unknown;
 	}
 	expression(right);
 	if (op == "==" || op == "!=") {
@@ -242,7 +270,7 @@ Type SemanticAnalyzer::binary(Node &node) {
 					  "operator '" + op + "' cannot compare values of type " +
 						  quoted(type),
 					  *operand);
-				return Kind::Boolean;
+				return Kind::Unknown;
 			}
 		}
 		if (!compatible(left.valueType, right.valueType)) {
@@ -251,11 +279,16 @@ Type SemanticAnalyzer::binary(Node &node) {
 					  quoted(left.valueType) + " and " +
 					  quoted(right.valueType),
 				  node);
+			return Kind::Unknown;
 		}
-		return Kind::Boolean;
+		return left.valueType.unknown() || right.valueType.unknown()
+				   ? Kind::Unknown : Kind::Boolean;
 	}
-	requireOperand(left, Kind::Integer, op);
-	requireOperand(right, Kind::Integer, op);
+	const bool leftValid = requireOperand(left, Kind::Integer, op);
+	const bool rightValid = requireOperand(right, Kind::Integer, op);
+	if (!leftValid || !rightValid) {
+		return Kind::Unknown;
+	}
 	const bool ordering = op == "<" || op == "<=" || op == ">" || op == ">=";
 	return ordering ? Kind::Boolean : Kind::Integer;
 }
@@ -291,7 +324,8 @@ Type SemanticAnalyzer::assignment(Node &node) {
 	Node &left = *node.children[0], &right = *node.children[1];
 	const Type target = assignmentTarget(left);
 	const Type &value = expression(right);
-	if (!compatible(target, value)) {
+	const bool typesMatch = compatible(target, value);
+	if (!typesMatch) {
 		error("assignment-type-mismatch",
 			  "cannot assign " + quoted(value) + " to " + quoted(target),
 			  right);
@@ -306,5 +340,5 @@ Type SemanticAnalyzer::assignment(Node &node) {
 			name->symbol->isInitialized = true;
 		}
 	}
-	return target;
+	return typesMatch && !value.unknown() ? target : Kind::Unknown;
 }
