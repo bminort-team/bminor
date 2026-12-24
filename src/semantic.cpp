@@ -105,8 +105,7 @@ Symbol *SemanticAnalyzer::declareFunction(Node &node) {
 	if (symbol && !symbol->type.is(Kind::Function)) {
 		errorAtName("duplicate-declaration",
 					"'" + node.detail + "' is already declared at " +
-						to_string(symbol->definitionLoc.line) + ":" +
-						to_string(symbol->definitionLoc.column),
+						position(symbol->definitionLoc),
 					node);
 		return nullptr;
 	}
@@ -122,14 +121,12 @@ Symbol *SemanticAnalyzer::declareFunction(Node &node) {
 		errorAtName("conflicting-declaration",
 					"declaration of '" + node.detail + "' as " + type.str() +
 						" conflicts with " + symbol->type.str() + " at " +
-						to_string(symbol->declarationLoc.line) + ":" +
-						to_string(symbol->declarationLoc.column),
+						position(symbol->declarationLoc),
 					node);
 	} else if (defines && symbol->hasDefinition) {
 		errorAtName("duplicate-declaration",
 					"function '" + node.detail + "' is already defined at " +
-						to_string(symbol->definitionLoc.line) + ":" +
-						to_string(symbol->definitionLoc.column),
+						position(symbol->definitionLoc),
 					node);
 		return nullptr;
 	}
@@ -142,25 +139,22 @@ Symbol *SemanticAnalyzer::declareFunction(Node &node) {
 	return symbol;
 }
 
-Symbol *SemanticAnalyzer::declareVariable(Node &node, SymbolKind kind,
-										  bool warnShadowing) {
+Symbol *SemanticAnalyzer::declareVariable(Node &node, SymbolKind kind) {
 	if (const Symbol *previous = scope->findLocal(node.detail)) {
 		errorAtName("duplicate-declaration",
 					"'" + node.detail + "' is already declared at " +
-						to_string(previous->definitionLoc.line) + ":" +
-						to_string(previous->definitionLoc.column),
+						position(previous->definitionLoc),
 					node);
 		return nullptr;
 	}
-	if (scope->parent && warnShadowing) {
+	if (scope->parent) {
 		const Symbol *outer = SymbolTable::resolve(*scope->parent, node.detail,
 												   node.name.start);
 		if (outer) {
 			report(Severity::Warning, "shadowed-declaration",
 				   kindName(kind) + " '" + node.detail +
 					   "' shadows the outer declaration at " +
-					   to_string(outer->declarationLoc.line) + ":" +
-					   to_string(outer->declarationLoc.column),
+					   position(outer->declarationLoc),
 				   node.name, node.detail.size());
 		}
 	}
@@ -280,29 +274,8 @@ void SemanticAnalyzer::localVariable(Node &node) {
 	}
 }
 
-// Prototype parameters get a scope of their own. Their names only document the
-// prototype, so they never shadow anything.
-void SemanticAnalyzer::prototypeParameters(Node &node) {
-	if (node.children.size() < 2) {
-		return;
-	}
-	Scope *const outer = scope;
-	scope = scope->addChild("Prototype Scope [" + node.detail + "]",
-							node.children[0]->end, node.end);
-	for (size_t i = 1; i < node.children.size(); i++) {
-		Node &parameter = *node.children[i];
-		parameter.symbol =
-			declareVariable(parameter, SymbolKind::Parameter, false);
-		if (parameter.symbol) {
-			parameter.symbol->isInitialized = true;
-		}
-	}
-	scope = outer;
-}
-
 void SemanticAnalyzer::functionBody(Node &node) {
 	if (!hasBody(node)) {
-		prototypeParameters(node);
 		return;
 	}
 	Scope *const outerScope = scope;

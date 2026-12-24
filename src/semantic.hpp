@@ -38,14 +38,12 @@ class SemanticAnalyzer {
 	// Declarations (semantic.cpp)
 	void declareGlobal(Node &node);
 	Symbol *declareFunction(Node &node);
-	Symbol *declareVariable(Node &node, SymbolKind kind,
-							bool warnShadowing = true);
+	Symbol *declareVariable(Node &node, SymbolKind kind);
 	void checkDeclaredType(const Node &node, bool parameter);
 	void checkInitializer(Node &node);
 	void valueList(const std::string &name, const Type &declared, Node &list);
 	void globalVariable(Node &node);
 	void localVariable(Node &node);
-	void prototypeParameters(Node &node);
 	void functionBody(Node &node);
 	void reportUnused(const Scope &where);
 
@@ -62,7 +60,7 @@ class SemanticAnalyzer {
 	// Expressions (type_checker.cpp)
 	const Type &expression(Node &node);
 	Type computeType(Node &node);
-	Type literal(const Node &node, bool negated = false);
+	Type literal(const Node &node);
 	Type identifier(Node &node, Access access);
 	Type call(Node &node);
 	Type index(Node &node, Access access);

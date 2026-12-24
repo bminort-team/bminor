@@ -90,10 +90,6 @@ vector<const Symbol *> SymbolTable::visibleAt(size_t offset) const {
 	return result;
 }
 
-static string position(const SourceLocation &loc) {
-	return to_string(loc.line) + ":" + to_string(loc.column);
-}
-
 static void printScope(const Scope &scope, ostream &out, int depth) {
 	const string indent(depth * 2, ' ');
 	out << indent << scope.label << "\n";
@@ -126,47 +122,4 @@ static void printScope(const Scope &scope, ostream &out, int depth) {
 
 void SymbolTable::print(ostream &out) const {
 	printScope(*root, out, 0);
-}
-
-static string jsonLocation(const SourceLocation &loc) {
-	return "{\"file\": \"" + escapeJson(loc.file) +
-		   "\", \"line\": " + to_string(loc.line) +
-		   ", \"column\": " + to_string(loc.column) + "}";
-}
-
-static void printScopeJson(const Scope &scope, ostream &out) {
-	out << "{\"scope\": \"" << escapeJson(scope.label) << "\", \"symbols\": [";
-	const char *separator = "";
-	for (const auto &s : scope.symbols) {
-		out << separator << "\n{\"name\": \"" << s->name << "\", \"kind\": \""
-			<< kindName(s->kind) << "\", \"type\": \"" << s->type.str()
-			<< "\", \"scope\": \"" << escapeJson(scope.label)
-			<< "\", \"definition_loc\": " << jsonLocation(s->definitionLoc)
-			<< ", \"references\": [";
-		for (size_t i = 0; i < s->references.size(); i++) {
-			out << (i ? ", " : "") << jsonLocation(s->references[i]);
-		}
-		out << "], \"signature\": ";
-		if (s->kind == SymbolKind::Function) {
-			out << "\"" << s->signature() << "\"";
-		} else {
-			out << "null";
-		}
-		out << ", \"is_initialized\": " << (s->isInitialized ? "true" : "false")
-			<< ", \"is_used\": " << (s->isUsed ? "true" : "false") << "}";
-		separator = ",";
-	}
-	out << "], \"children\": [";
-	separator = "";
-	for (const auto &child : scope.children) {
-		out << separator << "\n";
-		printScopeJson(*child, out);
-		separator = ",";
-	}
-	out << "]}";
-}
-
-void SymbolTable::printJson(ostream &out) const {
-	printScopeJson(*root, out);
-	out << "\n";
 }

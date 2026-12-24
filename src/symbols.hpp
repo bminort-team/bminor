@@ -68,7 +68,6 @@ class SymbolTable {
 	std::vector<const Symbol *> visibleAt(size_t offset) const;
 
 	void print(std::ostream &out) const;
-	void printJson(std::ostream &out) const;
 
   private:
 	std::unique_ptr<Scope> root;

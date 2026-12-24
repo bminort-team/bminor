@@ -40,7 +40,5 @@ struct Type {
 	std::string str() const;
 };
 
-// Structural equality. Array sizes are not part of the type.
-bool sameType(const Type &a, const Type &b);
-// Like sameType, but an unknown type matches any type.
+// Structural equality without array sizes. An unknown type matches any type.
 bool compatible(const Type &a, const Type &b);

@@ -47,25 +47,17 @@ string Type::str() const {
 	}
 }
 
-static bool matches(const Type &a, const Type &b, bool unknownMatches) {
-	if (unknownMatches && (a.unknown() || b.unknown())) {
+bool compatible(const Type &a, const Type &b) {
+	if (a.unknown() || b.unknown()) {
 		return true;
 	}
 	if (a.kind != b.kind || a.parameters.size() != b.parameters.size()) {
 		return false;
 	}
 	for (size_t i = 0; i < a.parameters.size(); i++) {
-		if (!matches(a.parameters[i], b.parameters[i], unknownMatches)) {
+		if (!compatible(a.parameters[i], b.parameters[i])) {
 			return false;
 		}
 	}
-	return !a.element || matches(*a.element, *b.element, unknownMatches);
-}
-
-bool sameType(const Type &a, const Type &b) {
-	return matches(a, b, false);
-}
-
-bool compatible(const Type &a, const Type &b) {
-	return matches(a, b, true);
+	return !a.element || compatible(*a.element, *b.element);
 }

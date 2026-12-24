@@ -50,7 +50,7 @@ Type SemanticAnalyzer::computeType(Node &node) {
 	return Kind::Unknown; // Error nodes
 }
 
-Type SemanticAnalyzer::literal(const Node &node, bool negated) {
+Type SemanticAnalyzer::literal(const Node &node) {
 	const string &text = node.detail;
 	if (text == "true" || text == "false") {
 		return Kind::Boolean;
@@ -60,15 +60,6 @@ Type SemanticAnalyzer::literal(const Node &node, bool negated) {
 	}
 	if (text[0] == '\'') {
 		return Kind::Char;
-	}
-	// Integers are signed 64-bit values. The minimum needs a minus sign.
-	const string limit =
-		negated ? "9223372036854775808" : "9223372036854775807";
-	const string digits = text.substr(min(text.find_first_not_of('0'), text.size()));
-	if (digits.size() > limit.size() ||
-		(digits.size() == limit.size() && digits > limit)) {
-		error("integer-out-of-range",
-			  "integer literal " + text + " does not fit in 64 bits", node);
 	}
 	return Kind::Integer;
 }
@@ -86,8 +77,7 @@ Symbol *SemanticAnalyzer::resolve(const Node &node) {
 		}
 		errorAtName("use-before-declaration",
 					"'" + name + "' is used before its declaration at " +
-						to_string(symbol->declarationLoc.line) + ":" +
-						to_string(symbol->declarationLoc.column),
+						position(symbol->declarationLoc),
 					node);
 	}
 	symbol->references.push_back(location(node.name));
@@ -204,12 +194,7 @@ void SemanticAnalyzer::requireOperand(const Node &operand, Kind kind,
 
 Type SemanticAnalyzer::unary(Node &node) {
 	Node &operand = *node.children[0];
-	if (node.detail == "-" && operand.type == "Literal") {
-		operand.valueType = literal(operand, true);
-		operand.typed = true;
-	} else {
-		expression(operand);
-	}
+	expression(operand);
 	const Kind kind = node.detail == "-" ? Kind::Integer : Kind::Boolean;
 	requireOperand(operand, kind, node.detail);
 	return kind;
