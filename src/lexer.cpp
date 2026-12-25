@@ -10,6 +10,7 @@ const unordered_set<string> keywords = {
 	"array",   "boolean", "char",	"else",	  "false", "for",  "function", "if",
 	"integer", "print",	  "return", "string", "true",  "void", "while"};
 const size_t maxIdentifierLength = 256;
+const size_t maxStringLength = 256;
 
 bool isSpace(char c) {
 	return isspace(static_cast<unsigned char>(c)) != 0;
@@ -68,14 +69,17 @@ void Lexer::quoted(const Token &begin) {
 	const char quote = peek();
 	const bool isString = quote == '"';
 	size_t characters = 0;
+	bool ascii = true;
 	step();
 	while (i < s.size() && peek() != quote && peek() != '\n') {
 		if (peek() == '\\' && i + 1 < s.size() && peek(1) != '\n') {
 			step();
 		}
+		ascii = ascii && static_cast<unsigned char>(peek()) < 0x80;
 		step();
 		characters++;
 	}
+	bool malformed = true;
 	if (peek() != quote) {
 		error(isString ? "unterminated-string" : "unterminated-char",
 			  isString ? "unterminated string literal"
@@ -87,9 +91,18 @@ void Lexer::quoted(const Token &begin) {
 			error("invalid-char-literal",
 				  "character literal must contain exactly one character", begin,
 				  i - begin.start);
+		} else if (!ascii) {
+			error("non-ascii-literal", "only ASCII characters are allowed in literals",
+				  begin, i - begin.start);
+		} else if (isString && characters > maxStringLength) {
+			error("string-too-long", "string literal is longer than 256 characters",
+				  begin, i - begin.start);
+		} else {
+			malformed = false;
 		}
 	}
 	add(isString ? "string" : "char", begin);
+	out.back().malformed = malformed;
 }
 
 vector<Token> Lexer::scan() {

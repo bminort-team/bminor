@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گرامر B-Minor — فاز دوم</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="meta"><h1>گرامر EBNF زبان B-Minor</h1>اصول طراحی کامپایلر — فاز دوم</div>
-<table><tr><th>نام</th><th>شماره دانشجویی</th></tr>
-<tr><td>پارسا پورقاسمی</td><td dir="ltr">40113406</td></tr>
-<tr><td>کامیار توسلی</td><td dir="ltr">40213410</td></tr>
-<tr><td>کوروش قهرمانی</td><td dir="ltr">40013057</td></tr></table>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گرامر EBNF زبان B-Minor، فاز دوم</title>
+<meta name="author" content="کامیار توسلی, کوروش قهرمانی, پارسا پور قاسمی">
+<link rel="stylesheet" href="style.css"></head><body>
+<section class="cover">
+<div class="cover-course">اصول طراحی کامپایلر</div>
+<div class="cover-title">گرامر <bdi dir="ltr">EBNF</bdi> زبان <bdi dir="ltr">B-Minor</bdi>، فاز دوم</div>
+<div class="cover-campus">دانشگاه صنعتی امیرکبیر</div>
+<div class="cover-meta"><p>اعضای گروه و شماره دانشجویی</p><p>کامیار توسلی &nbsp; <bdi dir="ltr">۴۰۲۱۳۴۱۰</bdi></p><p>کوروش قهرمانی &nbsp; <bdi dir="ltr">۴۰۰۱۳۰۵۷</bdi></p><p>پارسا پور قاسمی &nbsp; <bdi dir="ltr">۴۰۱۱۳۴۰۶</bdi></p><p>استاد درس &nbsp; دکتر شیرعلی شهرضا</p></div>
+</section>
 <p>این گرامر همان زبانی را توصیف می‌کند که <code dir="ltr">src/parser.cpp</code> می‌پذیرد. تقدم و شرکت‌پذیری عملگرها در خود قواعد آمده است.</p>
 <h2>برنامه و اعلان‌ها</h2>
 <pre dir="ltr">program      = { declaration } ;
@@ -47,15 +50,16 @@ number         = digit, { digit } ;
 string_literal = '"', { character | escape }, '"' ;
 char_literal   = "'", ( character | escape ), "'" ;
 escape         = "\", character ;</pre>
-<p>طول شناسه حداکثر ۲۵۶ نویسه است. توضیح‌ها با <code dir="ltr">//</code> یا <code dir="ltr">/* */</code> نوشته می‌شوند. کلیدواژهٔ <code dir="ltr">while</code> رزرو است، ولی دستوری با آن وجود ندارد.</p>
+<p>شناسه و محتوای رشته هر کدام حداکثر ۲۵۶ نویسه دارند. در رشته، هر توالی گریز یک نویسه حساب می‌شود. در ثابت‌های نویسه‌ای و رشته‌ای فقط نویسه‌های <bdi dir="ltr">ASCII</bdi> مجازند. توضیح‌ها با <code dir="ltr">//</code> یا <code dir="ltr">/* */</code> نوشته می‌شوند. کلیدواژه <code dir="ltr">while</code> رزرو است، ولی دستوری با آن وجود ندارد.</p>
 <h2>محدودیت‌هایی که گرامر بیان نمی‌کند</h2>
 <p>این قواعد وابسته به متن‌اند و تحلیلگر معنایی آن‌ها را بررسی می‌کند:</p>
 <ul>
 <li>تعریف یا اعلان تابع داخل تابع دیگر مجاز نیست.</li>
-<li>آرایه اندازهٔ ثابت می‌خواهد؛ فقط بیرونی‌ترین بعد پارامتر می‌تواند بدون اندازه باشد.</li>
+<li>آرایه اندازه ثابت می‌خواهد؛ فقط بیرونی‌ترین بعد پارامتر می‌تواند بدون اندازه باشد.</li>
 <li><code dir="ltr">void</code> فقط نوع بازگشتی تابع است و تابع نمی‌تواند آرایه برگرداند.</li>
 <li>سمت چپ <code dir="ltr">=</code> باید متغیر یا عنصر آرایه باشد.</li>
-<li>مقدار اولیهٔ متغیر سراسری باید ثابت باشد.</li>
-<li>تعداد مقدارهای <code dir="ltr">value_list</code> باید برابر اندازهٔ آرایه باشد.</li>
+<li>مقدار اولیه متغیر سراسری باید ثابت باشد.</li>
+<li>مقدار ثابت عدد صحیح باید در بازه عدد علامت‌دار ۶۴ بیتی جا شود.</li>
+<li>تعداد مقدارهای <code dir="ltr">value_list</code> باید برابر اندازه آرایه باشد.</li>
 </ul>
 </body></html>

@@ -49,6 +49,14 @@ TEST(argumentsFollowTheParameterType) {
 	CHECK_EQ(completeIn("add(count + le|"), "argument: letter");
 }
 
+TEST(groupedArgumentsFollowTheParameterType) {
+	CHECK_EQ(completeIn("add(((|"), "argument: count add f");
+	CHECK_EQ(completeIn("add(add(1, flag), ((|)))"), "argument: flag true false");
+	CHECK_EQ(completeIn("add(1, (fl|))"), "argument: flag");
+	CHECK_EQ(completeIn("add(count + (le|))"), "argument: letter");
+	CHECK_EQ(completeIn("add(items[(fl|)])"), "expression: flag");
+}
+
 TEST(expressionsOfferValuesOnly) {
 	const string all = "expression: items count flag letter add f true false";
 	CHECK_EQ(completeIn("letter = |;"), all);

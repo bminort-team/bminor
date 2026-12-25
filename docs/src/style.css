@@ -1,12 +1,53 @@
-@page { size: A4; margin: 18mm 17mm; }
-body { font-family: Vazirmatn, Tahoma, "Geeza Pro", sans-serif; font-size: 11pt; line-height: 1.9; color: #1f2933; margin: 0; }
-h1 { font-size: 19pt; margin: 0 0 4pt; color: #1d3557; }
-h2 { font-size: 14pt; margin: 18pt 0 4pt; color: #1d3557; break-after: avoid; }
-p, ul, ol { margin: 4pt 0; }
-code, pre { font-family: Menlo, monospace; font-size: 8.8pt; direction: ltr; unicode-bidi: isolate-override; }
-pre { text-align: left; background: #f4f6f8; border: 1px solid #d9e0e6; border-radius: 4px; padding: 8pt; line-height: 1.5; white-space: pre-wrap; break-inside: avoid; }
-table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 10pt; line-height: 1.6; }
-th, td { border: 1px solid #cbd5dd; padding: 4pt 7pt; text-align: right; vertical-align: top; }
-th { background: #e9eff5; }
+@font-face {
+  font-family: BNazanin;
+  src: local("B Nazanin"), local("BNazanin");
+}
+@page {
+  size: A4;
+  margin: 46pt;
+  @bottom-center {
+    content: counter(page);
+    padding-bottom: 24pt;
+    vertical-align: bottom;
+    font: 10.5pt BNazanin, serif;
+  }
+}
+html { direction: rtl; color: #080808; font: 13.3pt/1.39 BNazanin, serif; }
+body { margin: 0; text-align: right; }
+body::before {
+  content: '';
+  position: fixed;
+  top: -23pt;
+  left: -23pt;
+  right: -23pt;
+  bottom: -23pt;
+  border: .6pt solid #545454;
+  z-index: -1;
+}
+.cover { padding-top: 66pt; text-align: center; break-after: page; }
+.cover-course { font-size: 20pt; line-height: 1.4; }
+.cover-title { font-size: 22pt; margin-top: 39pt; }
+.cover-campus { font-size: 14pt; margin-top: 12pt; }
+.cover-meta { text-align: right; font-size: 14pt; margin-top: 96pt; }
+.cover-meta p { margin-bottom: 12pt; }
+h2 { break-after: avoid; font-size: inherit; font-weight: normal; margin: 9pt 0 5pt; }
+p, ul, ol { margin: 0 0 5.5pt; orphans: 2; widows: 2; }
+ul, ol { padding-inline-start: 20pt; }
+li { padding-inline-start: 2pt; }
+code, bdi[dir="ltr"], span[dir="ltr"] { direction: ltr; unicode-bidi: isolate; }
+code { font: .78em "DejaVu Sans Mono", monospace; }
+pre {
+  font: 9pt/1.32 "DejaVu Sans Mono", monospace;
+  background: #f7f7f7;
+  border: .45pt solid #c0c0c0;
+  padding: 5pt 8pt;
+  margin: 4pt 0 7pt;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 12.3pt; }
+th, td { border: .5pt solid #777; padding: 2.2pt 5pt; text-align: right; vertical-align: middle; }
+th { background: #f0f0f0; font-weight: normal; }
 tr { break-inside: avoid; }
-.meta { border-bottom: 2px solid #1d3557; padding-bottom: 8pt; margin-bottom: 8pt; }

@@ -65,6 +65,35 @@ TEST(jsonOutput) {
 	CHECK_EQ(to_string(error.length), "4");
 }
 
+TEST(jsonOutputPreservesValidUtf8AndReplacesInvalidBytes) {
+	const string invalid = "\xff\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80\xe2";
+	const string replacement = "\\ufffd";
+	string expected;
+	for (size_t i = 0; i < invalid.size(); ++i) {
+		expected += replacement;
+	}
+	CHECK_EQ(escapeJson(u8"گزارش😀" + invalid), u8"گزارش😀" + expected);
+	const Analysis analysis("bad-" + invalid + ".bm", string("\xff"));
+	ostringstream json;
+	analysis.diagnostics.printJson(json);
+	CHECK_EQ(json.str(), "[\n {\"severity\": \"error\", \"phase\": \"lexer\", "
+						 "\"code\": \"unrecognized-character\", \"message\": "
+						 "\"unrecognized character '\\ufffd'\", \"file\": \"bad-" +
+							 expected + ".bm\", \"line\": 1, \"column\": 1, "
+										"\"length\": 1}\n]\n");
+}
+
+TEST(stringLiteralLengthCountsDecodedCharacters) {
+	const string exact(256, 'a');
+	CHECK_EQ(problems("s: string = \"" + exact + "\";"), "");
+	CHECK_EQ(problems("s: string = \"" + exact.substr(1) + "\\n\";"), "");
+	CHECK_EQ(problems("s: string = \"" + exact + "\\n\";"),
+			 "string-too-long@1:13");
+	CHECK_EQ(problems("n: integer = \"" + exact + "a\";"),
+			 "string-too-long@1:14");
+	CHECK_EQ(problems(u8"s: string = \"آ\";"), "non-ascii-literal@1:13");
+}
+
 TEST(textOutputMarksTheSource) {
 	const Analysis analysis("t.bm", "\tx: integer = 'c' + 1;\n");
 	ostringstream text;

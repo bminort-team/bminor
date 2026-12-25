@@ -38,7 +38,8 @@ The areas meet at three headers: `symbols.hpp`, `types.hpp` and `diagnostics.hpp
 - Arithmetic and ordering operators take integers. Logical operators take booleans. `==` and `!=` take two equal types except void, array and function.
 - Whole arrays of the same type can be assigned, because the book only requires equal types. `print` accepts atomic values only.
 - Global initializers must be constant. A value list must have exactly as many values as the array. Arrays of arrays take nested lists: `m: array [2] array [2] integer = {{1, 2}, {3, 4}};`.
-- A failed expression gets the type `unknown`, which fits everywhere. One mistake therefore gives one error.
+- Expressions with type errors propagate `unknown` to avoid follow-on diagnostics while other operands are still checked.
+- Integer literals must fit in the signed 64-bit range. An immediately preceding unary minus permits the minimum value. String and character literals use ASCII, and string literals allow up to 256 decoded characters.
 
 ## Data-flow hints
 
@@ -49,7 +50,7 @@ The areas meet at three headers: `symbols.hpp`, `types.hpp` and `diagnostics.hpp
 
 ## Diagnostics
 
-Each diagnostic has a severity, phase, code, message, file, line, column and length. Codes are stable names such as `undefined-symbol`; `--check --json` prints all fields.
+Each diagnostic has a severity, phase, code, message, file, line, column and length. Codes are stable names such as `undefined-symbol`. The `--check --json` mode preserves valid UTF-8 and replaces malformed bytes with Unicode replacement characters to keep the result readable as JSON.
 
 The parser reports a missing delimiter and continues as if it were there. After other errors it skips to the next statement, and the enclosing blocks and declarations stay in the tree.
 
@@ -58,7 +59,7 @@ The parser reports a missing delimiter and continues as if it were there. After 
 1. The tokens before the cursor determine the context: statement, expression, argument, type name, or none.
 2. The scope tree supplies the visible symbols, without shadowed names and later declarations.
 3. The prefix filters the symbols. Names of inner scopes come first.
-4. At the start of a call argument, only symbols that can supply the parameter type are offered. Exact types come before arrays whose elements fit.
+4. At the start of a call argument, including when it begins with grouping parentheses, only symbols that can supply the parameter type are offered. Exact types come before arrays whose elements fit.
 
 Hover uses the locations stored in the symbol table, so equal names in different scopes stay separate.
 
@@ -68,6 +69,5 @@ Hover uses the locations stored in the symbol table, so equal names in different
 - A program without `main` is accepted, so that single files can be checked.
 - A function header in column 1 inside an unclosed block starts a new global function.
 - The parser is recursive, so extremely deep nesting can exhaust the stack.
-- The size of integer literals is not checked.
 - Completion does not recognize the inner lists of a nested value list.
 - The missing-return check does not evaluate conditions, except `true` or an omitted condition in `for`.

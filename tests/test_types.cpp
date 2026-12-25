@@ -146,6 +146,26 @@ TEST(oneMistakeGivesOneError) {
 	CHECK_EQ(check("i = (s + 1) * 2;"), "operand-type-mismatch@2:6");
 }
 
+TEST(failedExpressionsDoNotCauseASecondTypeError) {
+	CHECK_EQ(check("return !notDeclared;"), "undefined-symbol@2:9");
+	CHECK_EQ(check("return b == i;"), "operand-type-mismatch@2:8");
+	CHECK_EQ(check("b = i + 'a';"), "operand-type-mismatch@2:9");
+	CHECK_EQ(check("b = a[true];"), "index-type-mismatch@2:7");
+	CHECK_EQ(check("b = writechar(65);"), "argument-type-mismatch@2:15");
+	CHECK_EQ(check("b = i + nope;"), "undefined-symbol@2:9");
+	CHECK_EQ(check("b = !nope && c;"),
+			 "undefined-symbol@2:6 operand-type-mismatch@2:14");
+}
+
+TEST(integerLiteralsFitTheSigned64BitRange) {
+	CHECK_EQ(check("i = 9223372036854775807;"), "");
+	CHECK_EQ(check("i = -9223372036854775808;"), "");
+	CHECK_EQ(check("i = -0009223372036854775808;"), "");
+	CHECK_EQ(check("b = 9223372036854775808;"), "integer-out-of-range@2:5");
+	CHECK_EQ(check("i = -9223372036854775809;"), "integer-out-of-range@2:6");
+	CHECK_EQ(check("i = 18446744073709551616;"), "integer-out-of-range@2:5");
+}
+
 TEST(analysisContinuesAfterErrors) {
 	CHECK_EQ(problemsIn("\nprint nope;\nx: integer = 'c';\nif (x) { x = true; }"),
 			 "undefined-symbol@2:7 assignment-type-mismatch@3:14 "
