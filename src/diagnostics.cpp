@@ -6,6 +6,34 @@
 
 using namespace std;
 
+namespace {
+size_t utf8Length(const string &text, size_t start) {
+	const auto byte = [&](size_t i) {
+		return static_cast<unsigned char>(text[i]);
+	};
+	const auto first = byte(start);
+	if (first < 0xc2 || first > 0xf4) {
+		return 0;
+	}
+	const size_t length = first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+	if (text.size() - start < length) {
+		return 0;
+	}
+	for (size_t i = 1; i < length; ++i) {
+		if ((byte(start + i) & 0xc0) != 0x80) {
+			return 0;
+		}
+	}
+	const auto second = byte(start + 1);
+	// Reject overlong encodings, surrogates, and values above U+10FFFF.
+	if ((first == 0xe0 && second < 0xa0) || (first == 0xed && second > 0x9f) ||
+		(first == 0xf0 && second < 0x90) || (first == 0xf4 && second > 0x8f)) {
+		return 0;
+	}
+	return length;
+}
+} // namespace
+
 string position(const SourceLocation &loc) {
 	return to_string(loc.line) + ":" + to_string(loc.column);
 }
@@ -23,13 +51,26 @@ string severityName(Severity severity) {
 
 string escapeJson(const string &text) {
 	string result;
-	for (char c : text) {
+	for (size_t offset = 0; offset < text.size();) {
+		const auto c = static_cast<unsigned char>(text[offset]);
+		if (c >= 0x80) {
+			const size_t length = utf8Length(text, offset);
+			if (length) {
+				result.append(text, offset, length);
+				offset += length;
+			} else {
+				result += "\\ufffd";
+				++offset;
+			}
+			continue;
+		}
+		++offset;
 		if (c == '"' || c == '\\') {
 			result += '\\';
 			result += c;
-		} else if (static_cast<unsigned char>(c) < 0x20) {
+		} else if (c < 0x20) {
 			char buffer[8];
-			snprintf(buffer, sizeof buffer, "\\u%04x", c);
+			snprintf(buffer, sizeof buffer, "\\u%04x", static_cast<unsigned int>(c));
 			result += buffer;
 		} else {
 			result += c;

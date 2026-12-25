@@ -193,10 +193,22 @@ void IntelliSense::detectContext(size_t before, size_t cursor,
 void IntelliSense::detectOperand(size_t before,
 								 CompletionResult &result) const {
 	result.context = CompletionContext::Expression;
+	const string &previous = code[before - 1].value;
+	bool atArgumentStart = previous == "(" || previous == ",";
 	size_t commas;
-	const size_t open = openBracket(before, commas);
-	if (open == 0 || open == code.size() || code[open].value != "(" ||
-		code[open - 1].kind != "identifier") {
+	size_t open = openBracket(before, commas);
+	// Parentheses around an argument do not change its type. Array indexes
+	// and control conditions have their own expression context.
+	while (open > 0 && open < code.size() && code[open].value == "(" &&
+		   code[open - 1].kind != "identifier") {
+		const string &owner = code[open - 1].value;
+		if (owner == "if" || owner == "for" || isTypeWord(owner)) {
+			return;
+		}
+		atArgumentStart = atArgumentStart && (owner == "(" || owner == ",");
+		open = openBracket(open, commas);
+	}
+	if (open == 0 || open == code.size() || code[open].value != "(") {
 		return;
 	}
 	for (size_t i = open; i < before; i++) {
@@ -208,9 +220,8 @@ void IntelliSense::detectOperand(size_t before,
 	const Token &name = code[open - 1];
 	const Symbol *callee = SymbolTable::resolve(
 		analysis.symbols.scopeAt(name.start), name.value, name.start);
-	const string &previous = code[before - 1].value;
 	// Behind an operator, the parameter type says nothing about the operand.
-	if (callee && (previous == "(" || previous == ",") &&
+	if (callee && atArgumentStart &&
 		commas < callee->type.parameters.size()) {
 		result.expected = callee->type.parameters[commas];
 	}

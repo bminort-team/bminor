@@ -8,4 +8,5 @@ struct Token {
 	std::string kind, value;
 	size_t start = 0, end = 0;
 	int line = 1, col = 1;
+	bool malformed = false;
 };
